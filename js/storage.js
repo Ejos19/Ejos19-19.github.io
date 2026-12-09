@@ -1,0 +1,6 @@
+const KEY="5P-2027-progress-v1";
+export function loadState(){try{return JSON.parse(localStorage.getItem(KEY))||{answers:{},studentName:"",workDate:"2026-12-08",completed:false}}catch{return{answers:{},studentName:"",workDate:"2026-12-08",completed:false}}}
+export function saveState(s){localStorage.setItem(KEY,JSON.stringify({...s,updatedAt:new Date().toISOString()}))}
+export function clearState(){localStorage.removeItem(KEY)}
+export function exportBackup(s){const data={app:"Programa 5P-2027",version:1,exportedAt:new Date().toISOString(),...s};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download="5P-2027-respaldo.json";a.click();URL.revokeObjectURL(u)}
+export async function importBackup(file){const d=JSON.parse(await file.text());if(d.app!=="Programa 5P-2027"||!d.answers)throw Error("El archivo no es un respaldo válido de 5P-2027.");const s={answers:d.answers,studentName:d.studentName||"",workDate:d.workDate||"2026-12-08",completed:!!d.completed};saveState(s);return s}
