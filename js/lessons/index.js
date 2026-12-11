@@ -1,0 +1,1 @@
+import c001 from "./c001.js";import c002 from "./c002.js";export const lessons=[c001,c002];export const getLesson=id=>lessons.find(x=>x.id===id)||c002;
