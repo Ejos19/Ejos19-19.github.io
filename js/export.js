@@ -1,1 +1,0 @@
-export function printWorkbook(){window.print()}
