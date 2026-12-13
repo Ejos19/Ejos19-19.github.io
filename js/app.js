@@ -1,16 +1,22 @@
 import { lessons, getLesson } from "./lessons/index.js";
 import { load, save, reset, backup, restore } from "./storage.js";
 
-let s = load(), lesson;
-const $ = (id) => document.getElementById(id), root = $("lesson");
+let s = load(),
+  lesson;
+const $ = (id) => document.getElementById(id),
+  root = $("lesson");
 const esc = (x) =>
-  String(x ?? "").replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[c]));
+  String(x ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[c],
+  );
 
 function ensureClassState(id) {
   if (!s.classes) s.classes = {};
@@ -26,7 +32,7 @@ function renderTabs() {
       (l) =>
         `<button type="button" data-id="${l.id}" class="${
           l.id === lesson.id ? "active" : ""
-        }">${esc(l.id)}</button>`
+        }">${esc(l.id)}</button>`,
     )
     .join("");
   tabsContainer.querySelectorAll("button").forEach((b) => {
@@ -38,6 +44,31 @@ function renderTabs() {
   });
 }
 
+function renderCards(cards) {
+  if (!Array.isArray(cards) || !cards.length) return "";
+  return `<div class="art-banner">${cards
+    .map(
+      (c) =>
+        `<div class="art-card">
+          <div class="art-visual">${esc(c.visual || "✨")}</div>
+          <div class="art-caption">${esc(c.title || "")}</div>
+          ${c.desc ? `<div class="art-sub">${esc(c.desc)}</div>` : ""}
+        </div>`,
+    )
+    .join("")}</div>`;
+}
+
+function renderStory(story) {
+  if (!Array.isArray(story) || !story.length) return "";
+  const [title, text, icons] = story;
+  return `<article class="story">
+    <small>LECTURA ILUSTRADA · ✨</small>
+    <h3>${esc(title || "")}</h3>
+    <p>${esc(text || "")}</p>
+    <div style="text-align:center;font-size:28px">${esc(icons || "✂️ 👗 🎨")}</div>
+  </article>`;
+}
+
 function field(q) {
   let [id, label, type, opts] = q,
     v = s.classes[lesson.id].answers[id] || "";
@@ -47,10 +78,12 @@ function field(q) {
     type === "area" || type === "tall"
       ? `<textarea class="answer ${type}" data-id="${id}">${esc(v)}</textarea>`
       : type === "select"
-      ? `<select class="answer" data-id="${id}"><option value="">Selecciona...</option>${opts
-          .map((o) => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`)
-          .join("")}</select>`
-      : `<input class="answer" data-id="${id}" value="${esc(v)}">`;
+        ? `<select class="answer" data-id="${id}"><option value="">Selecciona...</option>${opts
+            .map(
+              (o) => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`,
+            )
+            .join("")}</select>`
+        : `<input class="answer" data-id="${id}" value="${esc(v)}">`;
   return `<div class="q"><label>${esc(label)}</label>${el}</div>`;
 }
 
@@ -90,27 +123,20 @@ function render() {
             </div>
           </div>
           <p class="intro">${esc(sec.intro)}</p>
-          ${
-            sec.story
-              ? `<article class="story">
-                  <small>LECTURA ILUSTRADA · ✨</small>
-                  <h3>${esc(sec.story[0])}</h3>
-                  <p>${esc(sec.story[1])}</p>
-                  <div style="text-align:center;font-size:28px">✂️ 👗 🎨</div>
-                </article>`
-              : ""
-          }
+          ${renderCards(sec.cards)}
+          ${renderStory(sec.story)}
           ${sec.acts
             .map(
               (a) =>
                 `<div class="activity">
                   <h3>${esc(a[0])}</h3>
                   ${a[1] ? `<p>${esc(a[1])}</p>` : ""}
+                  ${a[3] ? `<div class="tip-box">💡 <strong>Pista del Atelier:</strong> ${esc(a[3])}</div>` : ""}
                   ${a[2].map(field).join("")}
-                </div>`
+                </div>`,
             )
             .join("")}
-        </section>`
+        </section>`,
     )
     .join("");
 
