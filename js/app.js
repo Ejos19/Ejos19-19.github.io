@@ -44,6 +44,19 @@ function renderTabs() {
   });
 }
 
+function renderIllustration(sec) {
+  const ill = sec.illustration;
+  const fallbackArt = `${sec.icon || "✨"} 👗 📐`;
+  const art = ill?.art || fallbackArt;
+  const caption = ill?.caption || sec.intro || "";
+  const tag = ill?.tag || `ESCENA · ${sec.title.toUpperCase()}`;
+  return `<figure class="book-scene">
+    <div class="scene-badge">${esc(tag)}</div>
+    <div class="scene-art" aria-hidden="true">${esc(art)}</div>
+    <figcaption class="scene-caption">${esc(caption)}</figcaption>
+  </figure>`;
+}
+
 function renderCards(cards) {
   if (!Array.isArray(cards) || !cards.length) return "";
   return `<div class="art-banner">${cards
@@ -62,28 +75,43 @@ function renderStory(story) {
   if (!Array.isArray(story) || !story.length) return "";
   const [title, text, icons] = story;
   return `<article class="story">
-    <small>LECTURA ILUSTRADA · ✨</small>
+    <small>📖 CUENTO ILUSTRADO DEL ATELIER</small>
     <h3>${esc(title || "")}</h3>
     <p>${esc(text || "")}</p>
-    <div style="text-align:center;font-size:28px">${esc(icons || "✂️ 👗 🎨")}</div>
+    <div class="story-strip">${esc(icons || "✂️ 👗 🎨 ✨")}</div>
   </article>`;
+}
+
+function textStats(val) {
+  const clean = String(val || "").trim();
+  if (!clean) return "0 palabras · 0 oraciones";
+  const words = clean.split(/\s+/).filter(Boolean).length;
+  const sentences = clean
+    .split(/[.!?]+/)
+    .map((x) => x.trim())
+    .filter(Boolean).length;
+  return `${words} palabras · ${sentences} ${sentences === 1 ? "oración" : "oraciones"}`;
 }
 
 function field(q) {
   let [id, label, type, opts] = q,
     v = s.classes[lesson.id].answers[id] || "";
   if (type === "note")
-    return `<div class="drawing">🎨 ${esc(label)} Haz el dibujo en una hoja aparte y adjunta una foto al compartirlo.</div>`;
+    return `<div class="drawing">🎨 <strong>Actividad ilustrada:</strong> ${esc(label)} <span>Haz el dibujo en tu cuaderno o tableta y adjunta una foto al compartirlo.</span></div>`;
   let el =
     type === "area" || type === "tall"
-      ? `<textarea class="answer ${type}" data-id="${id}">${esc(v)}</textarea>`
+      ? `<textarea class="answer ${type}" data-id="${id}" placeholder="Escribe tu respuesta aquí...">${esc(v)}</textarea>${
+          type === "tall"
+            ? `<div class="writing-meter" data-meter="${id}">${esc(textStats(v))}</div>`
+            : ""
+        }`
       : type === "select"
-        ? `<select class="answer" data-id="${id}"><option value="">Selecciona...</option>${opts
+        ? `<select class="answer" data-id="${id}"><option value="">Selecciona una opción...</option>${opts
             .map(
               (o) => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`,
             )
             .join("")}</select>`
-        : `<input class="answer" data-id="${id}" value="${esc(v)}">`;
+        : `<input class="answer" data-id="${id}" value="${esc(v)}" placeholder="Escribe aquí...">`;
   return `<div class="q"><label>${esc(label)}</label>${el}</div>`;
 }
 
@@ -91,6 +119,20 @@ function updatePrintMeta() {
   $("printMeta").textContent = `Estudiante: ${
     s.name || "____________________"
   }  Fecha: ${s.date || lesson.date}  Programa: 5P-2027 · ${lesson.id}`;
+}
+
+function renderNavCounts() {
+  const ans = s.classes[lesson.id].answers || {};
+  $("nav").innerHTML = lesson.sections
+    .map((x) => {
+      const qs = x.acts.flatMap((a) => a[2]).filter((q) => q[2] !== "note");
+      const done = qs.filter((q) => String(ans[q[0]] || "").trim()).length;
+      const badge = qs.length
+        ? ` <span class="nav-pill">${done}/${qs.length}</span>`
+        : "";
+      return `<a href="#${x.id}">${x.icon} ${esc(x.title)}${badge}</a>`;
+    })
+    .join("");
 }
 
 function render() {
@@ -106,10 +148,7 @@ function render() {
 
   renderTabs();
   if ($("family")) $("family").hidden = lesson.id !== "C001";
-
-  $("nav").innerHTML = lesson.sections
-    .map((x) => `<a href="#${x.id}">${x.icon} ${esc(x.title)}</a>`)
-    .join("");
+  renderNavCounts();
 
   root.innerHTML = lesson.sections
     .map(
@@ -119,19 +158,26 @@ function render() {
             <span class="icon">${sec.icon}</span>
             <div>
               <h2>${esc(sec.title)}</h2>
-              <small>⏱️ ${sec.min} minutos</small>
+              <small>⏱️ ${sec.min} minutos sugeridos</small>
             </div>
           </div>
-          <p class="intro">${esc(sec.intro)}</p>
+          ${renderIllustration(sec)}
           ${renderCards(sec.cards)}
           ${renderStory(sec.story)}
           ${sec.acts
             .map(
-              (a) =>
+              (a, idx) =>
                 `<div class="activity">
                   <h3>${esc(a[0])}</h3>
                   ${a[1] ? `<p>${esc(a[1])}</p>` : ""}
-                  ${a[3] ? `<div class="tip-box">💡 <strong>Pista del Atelier:</strong> ${esc(a[3])}</div>` : ""}
+                  ${
+                    a[3]
+                      ? `<details class="hint-box">
+                          <summary>💡 Pista del Atelier (intenta primero y ábrela si necesitas ayuda)</summary>
+                          <p>${esc(a[3])}</p>
+                        </details>`
+                      : ""
+                  }
                   ${a[2].map(field).join("")}
                 </div>`,
             )
@@ -155,6 +201,7 @@ function progress() {
   $("count").textContent = `${n} de ${qs.length} respuestas completadas`;
   $("fill").style.width = p + "%";
   s.classes[lesson.id].completed = p === 100;
+  renderNavCounts();
 }
 
 function persist() {
@@ -163,19 +210,17 @@ function persist() {
   $("status").textContent = "● Guardado automáticamente";
 }
 
-root.addEventListener("input", (e) => {
-  if (e.target.dataset.id) {
-    s.classes[lesson.id].answers[e.target.dataset.id] = e.target.value;
-    persist();
-  }
-});
+function handleFieldUpdate(target) {
+  const qid = target.dataset.id;
+  if (!qid) return;
+  s.classes[lesson.id].answers[qid] = target.value;
+  const meter = root.querySelector(`[data-meter="${qid}"]`);
+  if (meter) meter.textContent = textStats(target.value);
+  persist();
+}
 
-root.addEventListener("change", (e) => {
-  if (e.target.dataset.id) {
-    s.classes[lesson.id].answers[e.target.dataset.id] = e.target.value;
-    persist();
-  }
-});
+root.addEventListener("input", (e) => handleFieldUpdate(e.target));
+root.addEventListener("change", (e) => handleFieldUpdate(e.target));
 
 $("name").oninput = (e) => {
   s.name = e.target.value;
